@@ -257,6 +257,16 @@ try {
             // Seleccionar una habitación automáticamente.
             $idHabitacion = seleccionarHabitacionAutomatica($db, $tipo);
 
+            // Obtener el número visible de la habitación asignada.
+            $st = $db->prepare(
+                'SELECT numero_cuarto
+                 FROM habitaciones
+                 WHERE id_habitacion = ?'
+            );
+
+            $st->execute(array($idHabitacion));
+            $numeroCuarto = $st->fetchColumn();
+
             // Reutilizar el registro anterior si estaba inactivo.
             if ($anterior) {
 
@@ -334,7 +344,8 @@ try {
 
             respuesta(201, 'success', $mensaje, array(
                 'id_albergado' => $idAlbergado,
-                'id_habitacion' => $idHabitacion
+                'id_habitacion' => $idHabitacion,
+                'numero_cuarto' => $numeroCuarto
             ));
 
     break;

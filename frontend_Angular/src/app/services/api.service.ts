@@ -16,6 +16,7 @@ export class ApiService {
 
   // POSTs (Insertar)
   private urlRecepcionRegistrar = 'http://localhost:8000/api/api_albergados.php?accion=registrar';
+  private urlSolicitarAlojamiento = 'http://localhost:8000/api/api_albergados.php?accion=solicitar_alojamiento';
   private urlComedorInsertar = 'http://localhost:3000/api/comedor/insertar';
   private urlPorteriaRegistrar = 'http://localhost:8080/api/porteria/registrar-salida';
 
@@ -46,6 +47,10 @@ getPorteriaAlbergados(): Observable<any> {
   // REGISTRAR
   registrarAlbergado(datos: any): Observable<any> {
     return this.http.post(this.urlRecepcionRegistrar, datos);
+  }
+  // Solicitar alojamiento con asignación automática de habitación
+  solicitarAlojamiento(datos: any): Observable<any> {
+    return this.http.post(this.urlSolicitarAlojamiento, datos);
   }
 
   registrarConsumo(datos: any): Observable<any> {

@@ -1,0 +1,135 @@
+
+<div class="container py-4">
+  <div class="card shadow-sm mx-auto" style="max-width: 720px;">
+    <div class="card-header bg-primary text-white">
+      <h4 class="mb-0">Solicitud de alojamiento</h4>
+      <small>Albergue Municipal de Yurúa</small>
+    </div>
+
+    <div class="card-body">
+      <p class="text-muted">
+        Complete sus datos. El sistema asignará automáticamente
+        una habitación disponible según su tipo de alojamiento.
+      </p>
+
+      <form #formulario="ngForm"
+            (ngSubmit)="solicitarAlojamiento()">
+
+        <div class="mb-3">
+          <label for="dni" class="form-label">DNI</label>
+          <input
+            id="dni"
+            type="text"
+            class="form-control"
+            name="dni"
+            [(ngModel)]="solicitud.dni"
+            maxlength="8"
+            minlength="8"
+            pattern="[0-9]{8}"
+            inputmode="numeric"
+            required>
+        </div>
+
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label for="nombres" class="form-label">Nombres</label>
+            <input
+              id="nombres"
+              type="text"
+              class="form-control"
+              name="nombres"
+              [(ngModel)]="solicitud.nombres"
+              required>
+          </div>
+
+          <div class="col-md-6 mb-3">
+            <label for="apellidos" class="form-label">Apellidos</label>
+            <input
+              id="apellidos"
+              type="text"
+              class="form-control"
+              name="apellidos"
+              [(ngModel)]="solicitud.apellidos"
+              required>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label for="comunidad" class="form-label">
+            Comunidad de origen
+          </label>
+          <input
+            id="comunidad"
+            type="text"
+            class="form-control"
+            name="comunidad_origen"
+            [(ngModel)]="solicitud.comunidad_origen">
+        </div>
+
+        <div class="mb-3">
+          <label for="tipo" class="form-label">
+            Tipo de albergado
+          </label>
+          <select
+            id="tipo"
+            class="form-select"
+            name="tipo"
+            [(ngModel)]="solicitud.tipo"
+            required>
+            <option value="Estudiante">Estudiante</option>
+            <option value="Paciente">Paciente</option>
+            <option value="Acompañante">Acompañante</option>
+          </select>
+        </div>
+
+        <div class="mb-3"
+             *ngIf="solicitud.tipo === 'Acompañante'">
+          <label for="paciente" class="form-label">
+            ID del paciente vinculado
+          </label>
+          <input
+            id="paciente"
+            type="number"
+            min="1"
+            class="form-control"
+            name="id_paciente_vinculado"
+            [(ngModel)]="solicitud.id_paciente_vinculado"
+            [required]="solicitud.tipo === 'Acompañante'">
+          <small class="text-muted">
+            Indique el identificador del paciente al que acompaña.
+          </small>
+        </div>
+
+        <div *ngIf="mensaje" class="alert alert-success" role="status">
+  <strong>{{ mensaje }}</strong>
+
+  <div *ngIf="habitacionAsignada !== null"
+       class="mt-3 text-center">
+
+    <div class="fw-semibold">
+      Habitación asignada
+    </div>
+
+    <div class="display-5 fw-bold">
+      {{ habitacionAsignada }}
+    </div>
+
+    <small class="text-muted">
+      {{ solicitud.tipo === 'Estudiante'
+          ? 'Segundo piso - Estudiantes'
+          : 'Primer piso - Pacientes y acompañantes' }}
+    </small>
+
+  </div>
+</div>
+
+        <button
+          type="submit"
+          class="btn btn-primary w-100"
+          [disabled]="formulario.invalid || enviando">
+          {{ enviando ? 'Procesando solicitud...' : 'Solicitar alojamiento' }}
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
