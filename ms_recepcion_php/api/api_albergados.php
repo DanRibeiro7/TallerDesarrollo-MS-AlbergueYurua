@@ -41,16 +41,87 @@ function verificarHabitacion($db, $id, $tipo, $excluirAlbergado = null) {
     $numero = (string)$h['numero_cuarto'];
     $esPisoCorrecto = ($tipo === 'Estudiante') ? preg_match('/^2[0-9]{2}$/D', $numero) : preg_match('/^1[0-9]{2}$/D', $numero);
     if (!$esPisoCorrecto) throw new DomainException('La habitacion no corresponde al tipo de albergado.');
-    if ($excluirAlbergado === null) {
-        $st = $db->prepare('SELECT COUNT(*) FROM asignaciones WHERE id_habitacion = ? AND fecha_salida IS NULL');
-        $st->execute(array($id));
-    } else {
-        $st = $db->prepare('SELECT COUNT(*) FROM asignaciones WHERE id_habitacion = ? AND fecha_salida IS NULL AND id_albergado <> ?');
-        $st->execute(array($id, $excluirAlbergado));
-    }
-    if ((int)$st->fetchColumn() >= (int)$h['capacidad_camas']) throw new DomainException('La habitacion no tiene camas disponibles.');
+   // Consultar ocupacion actual utilizando una lectura con bloqueo.
+if ($excluirAlbergado === null) {
+    $st = $db->prepare(
+        'SELECT id_asignacion
+         FROM asignaciones
+         WHERE id_habitacion = ?
+           AND fecha_salida IS NULL
+         FOR UPDATE'
+    );
+    $st->execute(array($id));
+} else {
+    $st = $db->prepare(
+        'SELECT id_asignacion
+         FROM asignaciones
+         WHERE id_habitacion = ?
+           AND fecha_salida IS NULL
+           AND id_albergado <> ?
+         FOR UPDATE'
+    );
+    $st->execute(array($id, $excluirAlbergado));
 }
 
+$ocupadas = count($st->fetchAll(PDO::FETCH_COLUMN));
+
+if ($ocupadas >= (int)$h['capacidad_camas']) {
+    throw new DomainException('La habitacion no tiene camas disponibles.');
+}
+}
+// Selecciona automaticamente una habitacion con camas disponibles.
+// Debe ejecutarse dentro de una transaccion.
+function seleccionarHabitacionAutomatica($db, $tipo) {
+
+    // Segundo piso: estudiantes.
+    // Primer piso: pacientes y acompañantes.
+    $patron = ($tipo === 'Estudiante')
+        ? '^2[0-9]{2}$'
+        : '^1[0-9]{2}$';
+
+    // Bloqueamos las habitaciones candidatas para evitar
+    // asignaciones simultaneas que superen su capacidad.
+    $sql = "SELECT id_habitacion, numero_cuarto, capacidad_camas
+            FROM habitaciones
+            WHERE numero_cuarto REGEXP ?
+              AND estado <> 'Mantenimiento'
+            ORDER BY numero_cuarto ASC
+            FOR UPDATE";
+
+    $st = $db->prepare($sql);
+    $st->execute(array($patron));
+
+    $habitaciones = $st->fetchAll(PDO::FETCH_ASSOC);
+
+    foreach ($habitaciones as $habitacion) {
+
+        $idHabitacion = (int)$habitacion['id_habitacion'];
+
+        // Lectura actualizada de las asignaciones.
+// FOR UPDATE evita utilizar una instantanea antigua.
+$consulta = $db->prepare(
+    "SELECT id_asignacion
+     FROM asignaciones
+     WHERE id_habitacion = ?
+       AND fecha_salida IS NULL
+     FOR UPDATE"
+);
+
+$consulta->execute(array($idHabitacion));
+
+$ocupadas = count($consulta->fetchAll(PDO::FETCH_COLUMN));
+        $capacidad = (int)$habitacion['capacidad_camas'];
+
+        if ($ocupadas < $capacidad) {
+            return $idHabitacion;
+        }
+    }
+
+    // No existen camas disponibles para este tipo.
+    throw new DomainException(
+        'No hay habitaciones disponibles para este tipo de albergado.'
+    );
+}
 
 // Comprueba que el acompanante este vinculado a un paciente activo.
 function validarVinculo($db, $tipo, $valor, $idActual = null) {
@@ -79,7 +150,17 @@ function verificarAcompanantesActivos($db, $idPaciente) {
 }
 
 $accion = isset($_GET['accion']) ? $_GET['accion'] : '';
-$metodos = array('activos'=>'GET','listar'=>'GET','listar_sincronizacion'=>'GET','habitaciones_disponibles'=>'GET','listar_pacientes'=>'GET','registrar'=>'POST','editar'=>'POST','dar_baja'=>'POST');
+$metodos = array(
+    'activos' => 'GET',
+    'listar' => 'GET',
+    'listar_sincronizacion' => 'GET',
+    'habitaciones_disponibles' => 'GET',
+    'listar_pacientes' => 'GET',
+    'registrar' => 'POST',
+    'solicitar_alojamiento' => 'POST',
+    'editar' => 'POST',
+    'dar_baja' => 'POST'
+);
 if (!isset($metodos[$accion])) respuesta(404, 'error', 'Accion no valida.');
 if ($_SERVER['REQUEST_METHOD'] !== $metodos[$accion]) respuesta(405, 'error', 'Metodo HTTP no permitido.');
 
@@ -141,7 +222,122 @@ try {
             $st->execute(array($piso));
             respuesta(200, 'success', 'Consulta correcta.', array('data' => $st->fetchAll(PDO::FETCH_ASSOC)));
             break;
+                case 'solicitar_alojamiento':
+            $d = entrada();
 
+            list($dni, $nombres, $apellidos, $tipo, $comunidad) = persona($d);
+
+            $db->beginTransaction();
+
+            // Comprobar si el DNI ya existe.
+            $st = $db->prepare(
+                'SELECT id_albergado, estado
+                FROM albergados
+                WHERE dni = ?
+                FOR UPDATE'
+            );
+            $st->execute(array($dni));
+            $anterior = $st->fetch(PDO::FETCH_ASSOC);
+
+            if ($anterior && $anterior['estado'] === 'Activo') {
+                throw new DomainException(
+                    'Este DNI ya pertenece a un albergado activo.'
+                );
+            }
+
+            // Validar el vínculo cuando se trata de un acompañante.
+            $idVinculo = validarVinculo(
+                $db,
+                $tipo,
+                isset($d->id_paciente_vinculado)
+                    ? $d->id_paciente_vinculado
+                    : null
+            );
+
+            // Seleccionar una habitación automáticamente.
+            $idHabitacion = seleccionarHabitacionAutomatica($db, $tipo);
+
+            // Reutilizar el registro anterior si estaba inactivo.
+            if ($anterior) {
+
+                $idAlbergado = (int)$anterior['id_albergado'];
+
+                $st = $db->prepare(
+                    'SELECT COUNT(*)
+                    FROM asignaciones
+                    WHERE id_albergado = ?
+                    AND fecha_salida IS NULL'
+                );
+                $st->execute(array($idAlbergado));
+
+                if ((int)$st->fetchColumn() > 0) {
+                    throw new DomainException(
+                        'El albergado ya tiene una asignacion activa.'
+                    );
+                }
+
+                $st = $db->prepare(
+                    "UPDATE albergados
+                    SET nombres = ?,
+                        apellidos = ?,
+                        tipo = ?,
+                        comunidad_origen = ?,
+                        id_paciente_vinculado = ?,
+                        estado = 'Activo'
+                    WHERE id_albergado = ?"
+                );
+
+                $st->execute(array(
+                    $nombres,
+                    $apellidos,
+                    $tipo,
+                    $comunidad,
+                    $idVinculo,
+                    $idAlbergado
+                ));
+
+                $mensaje = 'Albergado reactivado y alojado automáticamente.';
+
+            } else {
+
+                $st = $db->prepare(
+                    "INSERT INTO albergados
+                    (nombres, apellidos, dni, tipo,
+                    comunidad_origen, id_paciente_vinculado, estado)
+                    VALUES (?, ?, ?, ?, ?, ?, 'Activo')"
+                );
+
+                $st->execute(array(
+                    $nombres,
+                    $apellidos,
+                    $dni,
+                    $tipo,
+                    $comunidad,
+                    $idVinculo
+                ));
+
+                $idAlbergado = (int)$db->lastInsertId();
+
+                $mensaje = 'Albergado registrado y alojado automáticamente.';
+            }
+
+            // Registrar la asignación de habitación.
+            $st = $db->prepare(
+                'INSERT INTO asignaciones
+                (id_albergado, id_habitacion, fecha_ingreso)
+                VALUES (?, ?, NOW())'
+            );
+
+            $st->execute(array($idAlbergado, $idHabitacion));
+
+            $db->commit();
+
+            respuesta(201, 'success', $mensaje, array(
+                'id_albergado' => $idAlbergado,
+                'id_habitacion' => $idHabitacion
+            ));
+
+    break;
         case 'registrar':
             $d = entrada();
             list($dni,$nombres,$apellidos,$tipo,$comunidad) = persona($d);
