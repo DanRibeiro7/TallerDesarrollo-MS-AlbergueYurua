@@ -34,7 +34,7 @@ export class RecepcionComponent implements OnInit {
   }
 
   listarAlbergados() {
-    const url = 'http://localhost:8000/api/api_albergados.php?accion=listar';
+    const url = '/api/api_albergados.php?accion=listar';
     this.http.get<any>(url).subscribe(
       (res: any) => {
         if (res.status === 'success') {
@@ -48,7 +48,7 @@ export class RecepcionComponent implements OnInit {
   cargarHabitaciones() {
     if (!this.nuevoAlbergado.tipo) return;
 
-    const url = `http://localhost:8000/api/api_albergados.php?accion=habitaciones_disponibles&tipo=${this.nuevoAlbergado.tipo}`;
+    const url = `/api/api_albergados.php?accion=habitaciones_disponibles&tipo=${this.nuevoAlbergado.tipo}`;
     
     this.http.get<any>(url).subscribe(
       (res: any) => {
@@ -64,7 +64,7 @@ export class RecepcionComponent implements OnInit {
     );
   }
   cargarPacientes() {
-  const url = 'http://localhost:8000/api/api_albergados.php?accion=listar';
+  const url = '/api/api_albergados.php?accion=listar';
 
   this.http.get<any>(url).subscribe({
     next: (res: any) => {
@@ -183,7 +183,7 @@ if (this.nuevoAlbergado.tipo !== 'Acompañante') {
 }
 
     let accion = this.nuevoAlbergado.id_albergado ? 'editar' : 'registrar';
-    const url = `http://localhost:8000/api/api_albergados.php?accion=${accion}`;
+    const url = `/api/api_albergados.php?accion=${accion}`;
     
     this.http.post<any>(url, this.nuevoAlbergado).subscribe(
       (res: any) => {
@@ -207,7 +207,7 @@ if (this.nuevoAlbergado.tipo !== 'Acompañante') {
   }
   darBaja(id: number) {
     if(confirm("¿Estás seguro de dar de baja a este albergado? Liberará su espacio en la habitación.")) {
-      const url = 'http://localhost:8000/api/api_albergados.php?accion=dar_baja';
+      const url = '/api/api_albergados.php?accion=dar_baja';
       
       this.http.post<any>(url, { id_albergado: id }).subscribe(
         (res: any) => {

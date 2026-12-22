@@ -8,20 +8,20 @@ import { Observable } from 'rxjs';
 export class ApiService {
 
   // GETs (Listar)
-  private urlRecepcionListar = 'http://localhost:8000/api/api_albergados.php?accion=listar';
-  private urlComedorListar = 'http://localhost:3000/api/comedor/listar';
-  private urlPorteriaListar = 'http://localhost:8080/api/porteria/listar';
-  private urlPorteriaAlbergados = 'http://localhost:8080/api/porteria/albergados';
-  private urlComedorAlbergados = 'http://localhost:3000/api/comedor/albergados';
+  private urlRecepcionListar = '/api/api_albergados.php?accion=listar';
+  private urlComedorListar = '/api/comedor/listar';
+  private urlPorteriaListar = '/api/porteria/listar';
+  private urlPorteriaAlbergados = '/api/porteria/albergados';
+  private urlComedorAlbergados = '/api/comedor/albergados';
 
   // POSTs (Insertar)
-  private urlRecepcionRegistrar = 'http://localhost:8000/api/api_albergados.php?accion=registrar';
-  private urlSolicitarAlojamiento = 'http://localhost:8000/api/api_albergados.php?accion=solicitar_alojamiento';
-  private urlComedorInsertar = 'http://localhost:3000/api/comedor/insertar';
-  private urlPorteriaRegistrar = 'http://localhost:8080/api/porteria/registrar-salida';
+  private urlRecepcionRegistrar = '/api/api_albergados.php?accion=registrar';
+  private urlSolicitarAlojamiento = '/api/api_albergados.php?accion=solicitar_alojamiento';
+  private urlComedorInsertar = '/api/comedor/insertar';
+  private urlPorteriaRegistrar = '/api/porteria/registrar-salida';
 
   // PUTs (Actualizar)
-  private urlPorteriaRetorno = 'http://localhost:8080/api/porteria/registrar-retorno';
+  private urlPorteriaRetorno = '/api/porteria/registrar-retorno';
 
   constructor(private http: HttpClient) { }
 

@@ -38,7 +38,7 @@ export class ComedorComponent implements OnInit {
   cargandoCalculo = false;
   guardandoCalculo = false;
 
-  private urlComedor = 'http://localhost:3000/api/comedor';
+  private urlComedor = '/api/comedor';
 
   constructor(
     private apiService: ApiService,
