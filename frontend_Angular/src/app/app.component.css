@@ -1,0 +1,66 @@
+.barra-nav {
+  padding: 15px;
+  background-color: #333;
+  color: white;
+  margin-bottom: 20px;
+}
+
+.barra-nav h2 {
+  margin: 0 0 12px 0;
+  font-size: 20px;
+}
+
+.nav-enlaces {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 15px;
+}
+
+.nav-enlaces a {
+  color: white;
+  text-decoration: none;
+  font-size: 14px;
+}
+
+.nav-enlaces a:hover {
+  text-decoration: underline;
+}
+
+.nav-enlaces .autoservicio {
+  color: #ffd966;
+}
+
+.usuario {
+  color: #ddd;
+  font-size: 13px;
+  margin-left: auto;
+}
+
+.btn-salir {
+  padding: 7px 12px;
+  border: none;
+  border-radius: 5px;
+  background-color: #dc3545;
+  color: white;
+  cursor: pointer;
+}
+
+.btn-salir:hover {
+  background-color: #bb2d3b;
+}
+
+.contenido {
+  padding: 20px;
+}
+
+@media (max-width: 768px) {
+  .usuario {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .contenido {
+    padding: 12px;
+  }
+}
