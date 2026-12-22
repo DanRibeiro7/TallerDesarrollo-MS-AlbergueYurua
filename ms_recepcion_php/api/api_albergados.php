@@ -164,6 +164,25 @@ $metodos = array(
 if (!isset($metodos[$accion])) respuesta(404, 'error', 'Accion no valida.');
 if ($_SERVER['REQUEST_METHOD'] !== $metodos[$accion]) respuesta(405, 'error', 'Metodo HTTP no permitido.');
 
+// Acciones exclusivas de la administracion de Recepcion.
+$accionesAdministrativas = array(
+    'activos',
+    'listar',
+    'listar_pacientes',
+    'habitaciones_disponibles',
+    'registrar',
+    'editar',
+    'dar_baja'
+);
+
+if (in_array($accion, $accionesAdministrativas, true)) {
+    require_once __DIR__ . '/../middleware/auth.php';
+
+    // Verificar JWT, cuenta activa y rol autorizado.
+    requerirAutenticacion(array('ADMINISTRADOR'));
+}
+
+
 try {
     require_once __DIR__ . '/../config/conexion.php';
     $base = new Conexion();
