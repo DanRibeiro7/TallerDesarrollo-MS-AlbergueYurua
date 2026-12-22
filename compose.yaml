@@ -90,6 +90,19 @@ services:
     networks:
       - albergue_red
 
+  gateway:
+    image: albergue-api-gateway:dev
+    container_name: albergue_api_gateway
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8088:80"
+    depends_on:
+      - recepcion
+      - comedor
+      - porteria
+    networks:
+      - albergue_red
+
 volumes:
   mysql_albergue_data:
 
