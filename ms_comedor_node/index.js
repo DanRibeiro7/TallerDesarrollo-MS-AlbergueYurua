@@ -1,6 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const db = require('./conexion');
+const { autorizarRoles } = require('./middleware/auth');
 
 const app = express();
 const PORT = 3000;
@@ -137,7 +138,7 @@ async function calcularRaciones() {
 // SINCRONIZACIÓN MANUAL DE ALBERGADOS
 // =====================================================
 
-app.post('/api/comedor/sincronizar-albergados', async (req, res) => {
+app.post('/api/comedor/sincronizar-albergados', autorizarRoles('ADMINISTRADOR'), async (req, res) => {
 
     try {
 
@@ -174,7 +175,7 @@ app.get('/api/comedor', (req, res) => {
 // PROBAR CONEXIÓN MYSQL
 // =====================================================
 
-app.get('/api/comedor/test-db', async (req, res) => {
+app.get('/api/comedor/test-db', autorizarRoles('ADMINISTRADOR'), async (req, res) => {
     try {
         const [rows] = await db.query(
             'SELECT 1 + 1 AS prueba'
@@ -200,7 +201,7 @@ app.get('/api/comedor/test-db', async (req, res) => {
 // LISTAR CONSUMOS
 // =====================================================
 
-app.get('/api/comedor/listar', async (req, res) => {
+app.get('/api/comedor/listar', autorizarRoles('COCINA', 'ADMINISTRADOR'), async (req, res) => {
     try {
         const [rows] = await db.query(`
             SELECT
@@ -232,7 +233,7 @@ app.get('/api/comedor/listar', async (req, res) => {
 // REGISTRAR CONSUMO
 // =====================================================
 
-app.post('/api/comedor/insertar', async (req, res) => {
+app.post('/api/comedor/insertar', autorizarRoles('COCINA', 'ADMINISTRADOR'), async (req, res) => {
     try {
         const {
             id_albergado,
@@ -337,7 +338,7 @@ app.post('/api/comedor/insertar', async (req, res) => {
 // CONSULTAR CÁLCULO DE RACIONES DEL DÍA
 // =====================================================
 
-app.get('/api/comedor/calculo-hoy', async (req, res) => {
+app.get('/api/comedor/calculo-hoy', autorizarRoles('COCINA', 'ADMINISTRADOR'), async (req, res) => {
     try {
         const calculo = await calcularRaciones();
 
@@ -361,7 +362,7 @@ app.get('/api/comedor/calculo-hoy', async (req, res) => {
 // GUARDAR O ACTUALIZAR PLANIFICACIÓN DIARIA
 // =====================================================
 
-app.post('/api/comedor/guardar-calculo', async (req, res) => {
+app.post('/api/comedor/guardar-calculo', autorizarRoles('COCINA', 'ADMINISTRADOR'), async (req, res) => {
     try {
         // El cálculo se obtiene desde Recepción.
         const calculo = await calcularRaciones();
@@ -397,7 +398,7 @@ app.post('/api/comedor/guardar-calculo', async (req, res) => {
 // MARCAR UNA COMIDA COMO ENTREGADA
 // =====================================================
 
-app.post('/api/comedor/marcar-entregado', async (req, res) => {
+app.post('/api/comedor/marcar-entregado', autorizarRoles('COCINA', 'ADMINISTRADOR'), async (req, res) => {
 
     try {
 
@@ -483,7 +484,7 @@ app.post('/api/comedor/marcar-entregado', async (req, res) => {
 // LISTAR ALBERGADOS DESDE LA BASE DE DATOS LOCAL
 // =====================================================
 
-app.get('/api/comedor/albergados', async (req, res) => {
+app.get('/api/comedor/albergados', autorizarRoles('COCINA', 'ADMINISTRADOR'), async (req, res) => {
     try {
         const [albergados] = await db.query(`
             SELECT

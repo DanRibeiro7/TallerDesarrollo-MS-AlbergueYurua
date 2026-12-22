@@ -1,4 +1,21 @@
-node_modules
-npm-debug.log
+
+# Dependencias locales
+node_modules/
+**/node_modules/
+
+# Variables y credenciales
 .env
-.git
+.env.*
+!.env.example
+.npmrc
+
+# Claves y secretos
+*.pem
+**/*.pem
+*.key
+.secrets/
+keys/
+
+# Archivos de desarrollo
+.git/
+npm-debug.log
