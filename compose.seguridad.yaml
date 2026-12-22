@@ -1,0 +1,37 @@
+# Configuracion complementaria para autenticacion segura.
+# Uso futuro:
+# docker compose -f compose.yaml -f compose.seguridad.yaml ...
+
+services:
+
+  recepcion:
+    build:
+      context: ./ms_recepcion_php
+    image: albergue-recepcion:sync-auth-test
+    volumes:
+      - ./.secrets/jwt/private.pem:/run/secrets/albergue-jwt/private.pem:ro
+      - ./.secrets/jwt/public.pem:/run/secrets/albergue-jwt/public.pem:ro
+      - ./.secrets/sincronizacion/comedor.token:/run/secrets/albergue-sync/comedor.token:ro
+      - ./.secrets/sincronizacion/porteria.token:/run/secrets/albergue-sync/porteria.token:ro
+
+  comedor:
+    build:
+      context: ./ms_comedor_node
+    image: albergue-comedor:sync-auth-test
+    environment:
+      RECEPCION_URL: http://recepcion:8000/api/api_albergados.php
+      RECEPCION_PERFIL_URL: http://recepcion:8000/api/api_perfil.php
+    volumes:
+      - ./.secrets/jwt/public.pem:/run/secrets/albergue-jwt/public.pem:ro
+      - ./.secrets/sincronizacion/comedor.token:/run/secrets/albergue-sync/comedor.token:ro
+
+  porteria:
+    build:
+      context: ./ms_porteria_java
+    image: albergue-porteria:sync-auth-test
+    environment:
+      RECEPCION_URL: http://recepcion:8000/api/api_albergados.php?accion=listar_sincronizacion
+      RECEPCION_PERFIL_URL: http://recepcion:8000/api/api_perfil.php
+    volumes:
+      - ./.secrets/jwt/public.pem:/run/secrets/albergue-jwt/public.pem:ro
+      - ./.secrets/sincronizacion/porteria.token:/run/secrets/albergue-sync/porteria.token:ro

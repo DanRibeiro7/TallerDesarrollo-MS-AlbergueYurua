@@ -183,6 +183,13 @@ if (in_array($accion, $accionesAdministrativas, true)) {
 }
 
 
+
+// Sincronizacion exclusiva de microservicios autorizados.
+if ($accion === 'listar_sincronizacion') {
+    require_once __DIR__ . '/../middleware/auth_servicio.php';
+    requerirTokenSincronizacion();
+}
+
 try {
     require_once __DIR__ . '/../config/conexion.php';
     $base = new Conexion();

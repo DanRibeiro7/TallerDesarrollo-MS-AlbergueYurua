@@ -33,6 +33,9 @@ public class PorteriaController {
   @Value("${recepcion.api.url:http://localhost:8000/api/api_albergados.php?accion=listar_sincronizacion}")
 private String recepcionUrl;
 
+    @Value("${recepcion.sync.token.file:/run/secrets/albergue-sync/porteria.token}")
+    private String recepcionSyncTokenFile;
+
     private final RestClient restClient = RestClient.builder()
         .requestFactory(new org.springframework.http.client.SimpleClientHttpRequestFactory())
         .build();
@@ -82,8 +85,21 @@ private String recepcionUrl;
 
         try {
 
+            // Leer la credencial privada de Porteria.
+            String tokenServicio = java.nio.file.Files.readString(
+                    java.nio.file.Path.of(recepcionSyncTokenFile),
+                    java.nio.charset.StandardCharsets.UTF_8
+            ).trim();
+
+            if (tokenServicio.length() < 32) {
+                throw new IllegalStateException(
+                        "Credencial de sincronizacion no valida."
+                );
+            }
+
             Map<?, ?> respuesta = restClient.get()
                     .uri(recepcionUrl)
+                    .header("X-Service-Token", tokenServicio)
                     .retrieve()
                     .body(Map.class);
 

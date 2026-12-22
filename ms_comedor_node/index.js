@@ -1,4 +1,5 @@
 const express = require('express');
+const fs = require('node:fs');
 const cors = require('cors');
 const db = require('./conexion');
 const { autorizarRoles } = require('./middleware/auth');
@@ -45,10 +46,32 @@ async function obtenerAlbergadosActivos() {
 
 async function sincronizarAlbergados() {
 
+    // Leer la credencial privada del microservicio.
+    const rutaToken =
+        process.env.RECEPCION_SYNC_TOKEN_FILE ||
+        '/run/secrets/albergue-sync/comedor.token';
+
+    const tokenServicio = fs.readFileSync(
+        rutaToken,
+        'utf8'
+    ).trim();
+
+    if (tokenServicio.length < 32) {
+        throw new Error(
+            'Credencial de sincronizacion no valida.'
+        );
+    }
+
+
     // Consultar Recepción con un tiempo máximo de espera
     const respuesta = await fetch(
     `${RECEPCION_URL}?accion=listar_sincronizacion`,
-    { signal: AbortSignal.timeout(5000) }
+    {
+        signal: AbortSignal.timeout(5000),
+        headers: {
+            'X-Service-Token': tokenServicio
+        }
+    }
 );
 
     if (!respuesta.ok) {
