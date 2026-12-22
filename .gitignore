@@ -29,7 +29,10 @@ respaldos_docker/
 
 # Archivos SQL de respaldo
 *.sql
-
+# Permitir migraciones SQL versionadas del microservicio Recepcion
+!ms_recepcion_php/sql/
+!ms_recepcion_php/sql/migraciones/
+!ms_recepcion_php/sql/migraciones/*.sql
 # ==========================================
 # ARCHIVOS TEMPORALES
 # ==========================================
@@ -50,3 +53,9 @@ Thumbs.db
 # ==========================================
 
 *.pid
+ms_recepcion_php/vendor/
+# Claves criptograficas del microservicio Recepcion
+ms_recepcion_php/keys/
+*.pem
+# Secretos locales de desarrollo
+/.secrets/

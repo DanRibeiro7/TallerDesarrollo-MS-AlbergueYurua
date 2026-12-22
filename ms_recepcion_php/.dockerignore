@@ -1,0 +1,4 @@
+# No incluir secretos ni dependencias locales
+keys/
+*.pem
+vendor/
